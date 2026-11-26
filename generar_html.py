@@ -13,9 +13,10 @@ Distribución de la página:
   - Si una Variable tiene un solo tipo de información, sus mapas van en filas de máximo 4 mapas (la última
     fila queda centrada) bajo el título que corresponde: Seguimiento, Pronóstico o Seguimiento-Pronóstico.
   - Al hacer clic en un mapa se amplía (clic de nuevo: tamaño real; otro clic o Esc: cerrar) sin duplicar la imagen en el archivo.
-  - Al inicio hay un índice con un enlace a cada Variable, ordenado en filas: lluvia diaria, lluvia semanal,
-    lluvia mensual y las demás (se buscan palabras en el nombre de la Variable, sin importar orden ni mayúsculas;
-    ver GRUPOS_INDICE); cada Variable y un botón flotante permiten volver al índice.
+  - Al inicio hay un índice con el diseño Capítulo > Subcapítulo > Título (columnas Capitulo, Subcapitulo y
+    Titulo de la tabla): cada Capítulo es un encabezado, cada Subcapítulo una tarjeta con sus Títulos como
+    enlaces y, si no hay Subcapítulo, los Títulos van como botones. Cada Título lleva a la sección de su
+    Variable. Cada Variable y un botón flotante permiten volver al índice.
   - El título de cada mapa es la columna Insumo. Solo se incluyen filas con Descargar = "si".
 """
 import argparse  # Para leer los argumentos de la línea de comandos
@@ -45,11 +46,10 @@ log = logging.getLogger("moduladores")  # Logger principal de la aplicación
 TITULO = "Moduladores Climáticos"  # Título principal de la página
 IZQUIERDA = {"seguimiento"}  # Valores de Carpeta que van en la columna izquierda
 ETIQUETAS = {"seguimiento": "Seguimiento", "pronostico": "Pronóstico", "pronóstico": "Pronóstico", "seguim_pronos": "Seguimiento-Pronóstico"}  # Título que corresponde a cada tipo de Carpeta
-GRUPOS_INDICE = [("Lluvia diaria", ("lluvia", "diari")), ("Lluvia semanal", ("lluvia", "seman")), ("Lluvia mensual", ("lluvia", "mensu"))]  # Filas del índice: nombre y palabras clave que deben estar TODAS en el nombre de la Variable (cualquier orden)
 DERECHA = {"pronostico", "pronóstico", "seguim_pronos"}  # Valores de Carpeta que van en la columna derecha (junto a los pronósticos)
 
 CSS = """
-:root{--bg:#f4f6f8;--card:#fff;--txt:#1d2733;--sub:#5b6b7b;--line:#d8dee4;--acc:#0b5cad;--warn:#b45309}
+:root{--btn:#1b4a7e;--bg:#f4f6f8;--card:#fff;--txt:#1d2733;--sub:#5b6b7b;--line:#d8dee4;--acc:#0b5cad;--warn:#b45309}
 @media (prefers-color-scheme:dark){:root{--bg:#10151b;--card:#1a222b;--txt:#e6ebf0;--sub:#9aa9b8;--line:#2b3744;--acc:#6ab0f3;--warn:#f0b35a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -70,11 +70,18 @@ figure img{display:block;width:80%;max-width:560px;height:auto;margin:0 auto}
 .fallo{padding:24px 12px;text-align:center;color:var(--warn);border:1px dashed var(--warn);border-radius:6px}
 #indice{margin:20px 0 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:8px}
 #indice h2{all:unset;display:block;text-align:center;font-weight:700;font-size:1.1rem;margin-bottom:10px}
-#indice ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-#indice li{flex:0 1 210px}
-@media (max-width:600px){#indice li{flex:1 1 100%}}
-#indice a{display:block;text-align:center;padding:8px 12px;border:1px solid var(--line);border-radius:6px;color:var(--acc);text-decoration:none;font-weight:600}
-#indice a:hover{background:var(--acc);color:#fff}
+#indice .cap{margin:18px 0 10px;text-align:center;text-transform:uppercase;letter-spacing:.04em;font-size:1.15rem;color:var(--acc)}
+#indice .capitulo:first-of-type .cap{margin-top:0}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.tarjeta{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.tarjeta h4{margin:0;padding:12px 10px;background:var(--btn);color:#fff;text-align:center;font-size:1rem}
+.tarjeta ul{list-style:none;margin:0;padding:6px 14px}
+.tarjeta a{display:block;padding:9px 4px;color:var(--acc);text-decoration:none;font-weight:600}
+.tarjeta a:hover{text-decoration:underline}
+.botones{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.boton{flex:0 1 190px;padding:14px 10px;background:var(--btn);color:#fff;text-align:center;border-radius:8px;text-decoration:none;font-weight:600}
+.boton:hover{filter:brightness(1.25)}
+@media (max-width:600px){.boton{flex:1 1 100%}}
 .volver{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#fff;font-size:.8rem;font-weight:400;text-decoration:none;opacity:.9}
 .volver:hover{text-decoration:underline}
 .subir{position:fixed;right:16px;bottom:16px;padding:10px 14px;background:var(--acc);color:#fff;border-radius:999px;text-decoration:none;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3)}
@@ -131,27 +138,31 @@ def quiere_descargar(valor) -> bool:  # Interpreta el contenido de la columna "D
 
 
 def leer_tabla(ruta: Path):  # Lee el Excel y devuelve la lista de imágenes a descargar
-    """Lee el Excel y devuelve filas con carpeta y variable (heredadas de celdas vacías)."""
+    """Lee el Excel y devuelve filas con carpeta, variable y capítulo (heredados de celdas vacías)."""
     import openpyxl  # Se importa aquí para que --help funcione aunque no esté instalado
     ws = openpyxl.load_workbook(ruta, data_only=True).worksheets[0]  # Abre la primera hoja del libro
     filas = ws.iter_rows(values_only=True)  # Iterador de filas con solo los valores de las celdas
     cab = [norm(c) for c in next(filas)]  # Primera fila = encabezados, normalizados
-    req = ["carpeta", "variable", "filename_type", "filename", "link de imagen", "descargar"]  # Columnas obligatorias
+    req = ["carpeta", "variable", "capitulo", "subcapitulo", "titulo", "filename_type", "filename", "link de imagen", "descargar"]  # Columnas obligatorias
     faltan = [c for c in req if c not in cab]  # Detecta las columnas obligatorias ausentes
     if faltan:  # Si falta alguna...
         raise SystemExit(f"Faltan columnas en {ruta.name}: {faltan}")  # ...termina con un mensaje claro
     idx = {c: cab.index(c) for c in req + (["insumo"] if "insumo" in cab else [])}  # Posición de cada columna (y "insumo" si existe)
-    out, carpeta, variable = [], None, None  # Lista de resultados, y carpeta/variable vigentes (para celdas vacías)
+    out, carpeta, variable, capitulo = [], None, None, None  # Lista de resultados, y carpeta/variable/capítulo vigentes (para celdas vacías)
     for n, fila in enumerate(filas, start=2):  # Recorre los datos; n = número de fila en Excel
         g = lambda k: (str(fila[idx[k]]).strip() if k in idx and fila[idx[k]] else "")  # Obtiene el texto de una columna ("" si vacía)
         if g("carpeta"):  # Si la celda Carpeta trae valor...
             carpeta = g("carpeta")  # ...pasa a ser la carpeta vigente (las vacías heredan la anterior)
         if g("variable"):  # Si la celda Variable trae valor...
             variable = g("variable")  # ...pasa a ser la variable vigente (las vacías heredan la anterior)
+        if g("capitulo"):  # Si la celda Capitulo trae valor...
+            capitulo = g("capitulo")  # ...pasa a ser el capítulo vigente (las vacías heredan el anterior)
         if not (g("filename") and g("link de imagen")):  # Si falta nombre o enlace...
             continue  # ...se omite la fila
         out.append(dict(fila=n, carpeta=carpeta or "sin_carpeta",  # Guarda la fila y su carpeta
                         variable=variable or "sin_variable",  # y su variable
+                        capitulo=capitulo or "Otros", subcapitulo=g("subcapitulo"),  # Capítulo y Subcapítulo del índice (el Subcapítulo puede ir vacío)
+                        titulo=g("titulo") or variable or "sin_variable",  # Título del índice (si está vacío usa la Variable)
                         insumo=g("insumo"), tipo=norm(g("filename_type")),  # Descripción y tipo (fijo/variable)
                         descargar_valor=g("descargar"),  # Texto original de la columna Descargar (para el log)
                         descargar=quiere_descargar(g("descargar")),  # True si debe descargarse
@@ -199,17 +210,33 @@ def guardar_atomico(destino: Path, datos: bytes):  # Guarda el archivo sin dejar
 
 
 # ----------------------------------------------------------------- construcción de la página
-def clave(texto: str) -> str:  # Normaliza un nombre para buscar palabras: sin acentos, en minúsculas y con espacios como separador
-    sin_acentos = unicodedata.normalize("NFKD", str(texto)).encode("ascii", "ignore").decode("ascii").lower()  # Quita acentos y pasa a minúsculas
-    return re.sub(r"[^a-z0-9]+", " ", sin_acentos).strip()  # Guiones, guiones bajos y otros símbolos pasan a espacios
+def armar_indice(entradas: list) -> dict:  # Ordena las entradas del índice como {capítulo: {subcapítulo: [(título, id de sección)]}}
+    est, vistos = {}, set()  # Estructura resultante y entradas ya agregadas (para no repetir un mismo Título)
+    for cap, sub, titulo, ident in entradas:  # Recorre las entradas en el orden de la tabla
+        if (cap, sub, titulo) in vistos:  # Si ese Título ya está en el índice...
+            continue  # ...no se repite
+        vistos.add((cap, sub, titulo))  # Se registra como agregado
+        est.setdefault(cap, {}).setdefault(sub, []).append((titulo, ident))  # Se coloca bajo su Capítulo y Subcapítulo (conserva el orden)
+    return est  # Estructura lista para dibujar
 
 
-def fila_indice(variable: str) -> int:  # Decide en qué fila del índice va una Variable (0, 1, 2 = grupos; len(grupos) = los demás)
-    nombre = clave(variable)  # Nombre normalizado de la Variable
-    for n, (_, palabras) in enumerate(GRUPOS_INDICE):  # Recorre los grupos en orden (diaria, semanal, mensual)
-        if all(p in nombre for p in palabras):  # Si TODAS las palabras clave aparecen (sin importar el orden)...
-            return n  # ...la Variable va en la fila de ese grupo
-    return len(GRUPOS_INDICE)  # Si no coincide con ningún grupo, va en las filas de "los demás"
+def html_indice(est: dict) -> str:  # Construye el HTML del índice (Capítulo > Subcapítulo > Título)
+    bloques = []  # Un bloque por Capítulo
+    for cap, subs in est.items():  # Recorre los Capítulos en orden
+        tarjetas, botones = [], []  # Subcapítulos (tarjetas) y Títulos sin Subcapítulo (botones)
+        for sub, titulos in subs.items():  # Recorre los Subcapítulos del Capítulo
+            if sub:  # Con Subcapítulo: una tarjeta con sus Títulos como enlaces
+                enlaces = "".join(f'<li><a href="#{i}">{html.escape(t)}</a></li>' for t, i in titulos)  # Lista de enlaces
+                tarjetas.append(f'<div class="tarjeta"><h4>{html.escape(sub)}</h4><ul>{enlaces}</ul></div>')  # Tarjeta con su encabezado
+            else:  # Sin Subcapítulo: los Títulos van como botones
+                botones += [f'<a class="boton" href="#{i}">{html.escape(t)}</a>' for t, i in titulos]  # Un botón por Título
+        interior = f'<h3 class="cap">{html.escape(cap)}</h3>'  # Encabezado del Capítulo
+        if tarjetas:  # Si hay tarjetas...
+            interior += f'<div class="tarjetas">{"".join(tarjetas)}</div>'  # ...se muestran en cuadrícula
+        if botones:  # Si hay botones...
+            interior += f'<div class="botones">{"".join(botones)}</div>'  # ...se muestran en fila centrada
+        bloques.append(f'<div class="capitulo">{interior}</div>')  # Bloque completo del Capítulo
+    return "".join(bloques)  # HTML del índice
 
 
 def lado_de(carpeta: str) -> str:  # Decide en qué columna va una fila según su Carpeta
@@ -283,8 +310,7 @@ def columna(nombre: str, figuras: list) -> str:  # Construye una columna (izquie
 
 
 def construir_html(grupos: dict, hoy: date, generado: datetime) -> str:  # Arma la página completa
-    secciones, usados = [], set()  # Secciones (una por Variable) e identificadores de enlace ya usados
-    indice = [[] for _ in range(len(GRUPOS_INDICE) + 1)]  # Entradas del índice repartidas por fila (un grupo por fila y una última para los demás)
+    secciones, entradas, usados = [], [], set()  # Secciones (una por Variable), entradas del índice e identificadores de enlace ya usados
     for variable, lados in grupos.items():  # Recorre las Variables en el orden de la tabla
         if lados["izq"] and lados["der"]:  # Hay seguimiento y pronóstico: dos columnas
             cols = f'<div class="cols">{columna("Seguimiento", lados["izq"])}{columna("Pronóstico", lados["der"])}</div>'  # Izquierda y derecha
@@ -296,7 +322,7 @@ def construir_html(grupos: dict, hoy: date, generado: datetime) -> str:  # Arma 
                 titulo = "Seguimiento" if lado == "izq" else "Pronóstico"  # ...título genérico del lado
             cols = grilla(titulo, lados[lado])  # Cuadrícula de mapas con su título
         ident = slug(variable, usados)  # Identificador de enlace de esta Variable
-        indice[fila_indice(variable)].append(f'<li><a href="#{ident}">{html.escape(variable)}</a></li>')  # Entrada del índice en la fila que le corresponde
+        entradas.append((lados["capitulo"], lados["subcapitulo"], lados["titulo"], ident))  # Entrada del índice: Capítulo, Subcapítulo, Título y sección a la que lleva
         secciones.append(f'<section id="{ident}"><h2>{html.escape(variable)}<a class="volver" href="#indice">↑ Índice</a></h2>{cols}</section>')  # Sección con título central y enlace para volver
     return (  # Documento HTML completo
         '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">'  # Cabecera: codificación UTF-8
@@ -304,7 +330,7 @@ def construir_html(grupos: dict, hoy: date, generado: datetime) -> str:  # Arma 
         f"<title>{TITULO}</title><style>{CSS}</style></head><body>"  # Título de la pestaña y estilos
         f"<header><h1>{TITULO}</h1>"  # Título principal
         f'<div class="meta">Generado el {generado:%d-%m-%Y %H:%M}</div></header>'  # Fecha y hora
-        f'<main><nav id="indice"><h2>Índice</h2>{"".join(f"<ul>{chr(10).join(fila)}</ul>" for fila in indice if fila)}</nav>'  # Índice: una lista por fila (las filas vacías no se dibujan)
+        f'<main><nav id="indice"><h2>Índice</h2>{html_indice(armar_indice(entradas))}</nav>'  # Índice con el diseño Capítulo > Subcapítulo > Título
         f"{''.join(secciones)}</main>"  # Secciones de las Variables
         '<a class="subir" href="#indice">↑ Índice</a>'  # Botón flotante para volver al índice
         '<div id="zoom" hidden><img alt=""><p></p></div>'  # Capa única para ampliar el mapa (imagen y título se rellenan al hacer clic)
@@ -356,7 +382,7 @@ def main():  # Función principal del programa
             continue  # Pasa a la siguiente fila
         img = obtener_imagen(f, hoy, a, audit, base)  # Obtiene la imagen (con retroceso, reintentos y validación)
         cuentas["ok" if img["ok"] else "error"] += 1  # Suma al contador correspondiente
-        lados = grupos.setdefault(f["variable"], {"izq": [], "der": [], "tipos": set()})  # Crea la Variable si es la primera vez que aparece
+        lados = grupos.setdefault(f["variable"], {"izq": [], "der": [], "tipos": set(), "capitulo": f["capitulo"], "subcapitulo": f["subcapitulo"], "titulo": f["titulo"]})  # Crea la Variable si es la primera vez que aparece
         lados[lado_de(f["carpeta"])].append(figura(f, img, hoy))  # Agrega el mapa a la columna que le corresponde
         lados["tipos"].add(norm(f["carpeta"]))  # Recuerda qué tipos de información tiene la Variable
 

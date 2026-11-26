@@ -13,7 +13,7 @@ Código de salida 0 si todo fue bien, 1 si alguna imagen falló (el HTML se gene
 
 ## Tabla `Lista_de_Insumos.xlsx`
 
-Columnas usadas: `Carpeta`, `Variable`, `Insumo`, `filename_type`, `filename`, `Link de imagen`, `Descargar`.
+Columnas usadas: `Carpeta`, `Variable`, `Insumo`, `Capitulo`, `Subcapitulo`, `Titulo`, `filename_type`, `filename`, `Link de imagen`, `Descargar`.
 
 - `Descargar` = `si` incluye el mapa; `no` (o vacío) lo omite y queda registrado en los logs.
 - `filename_type` = `fijo`: se usa la URL tal cual. `variable`: la fecha `YYYYMMDD` de la URL se reemplaza por la de hoy; si aún no existe (404) se prueban hasta 3 días anteriores (`--retroceso`) y se avisa debajo del mapa.
@@ -22,7 +22,7 @@ Columnas usadas: `Carpeta`, `Variable`, `Insumo`, `filename_type`, `filename`, `
 ## Cómo se ve la página
 
 - Título "Moduladores Climáticos", índice con un enlace a cada `Variable` y botón flotante "↑ Índice" para volver.
-- **Orden del índice:** fila 1 = Variables de lluvia diaria, fila 2 = lluvia semanal, fila 3 = lluvia mensual y después las demás (en el orden de la tabla). Se buscan las palabras `lluvia` + `diari`/`seman`/`mensu` dentro del nombre de la `Variable`, en cualquier orden y sin importar mayúsculas, minúsculas o acentos (p. ej. `lluvia_diaria_col_wrf`, `Lluvia Diaria Bogotá`, `DIARIA lluvia`). Las filas sin Variables no se muestran. Para añadir o cambiar grupos, edita `GRUPOS_INDICE` al inicio de `generar_html.py`. Cada Variable tiene un título central.
+- **Índice (Capítulo > Subcapítulo > Título):** `Capitulo` es el encabezado de cada bloque (p. ej. PRECIPITACIÓN). `Subcapitulo` es el encabezado de una tarjeta (p. ej. Pronóstico Diario) y `Titulo` son los enlaces dentro de la tarjeta. Si una fila no tiene `Subcapitulo`, sus `Titulo` se muestran como botones bajo el Capítulo. Cada `Titulo` lleva a la sección de su `Variable`. Capítulos, subcapítulos y títulos aparecen en el orden de la tabla; un `Capitulo` vacío hereda el anterior y un `Titulo` vacío usa el nombre de la `Variable`.
 - Si una Variable tiene **un solo tipo** de `Carpeta` (`Seguimiento`, `Pronostico` o `Seguim_Pronos`), sus mapas van en **filas de máximo 4** (la última fila queda centrada) bajo el título `Seguimiento`, `Pronóstico` o `Seguimiento-Pronóstico`.
 - Si tiene seguimiento y pronóstico a la vez, se muestran dos columnas: izquierda `Seguimiento`, derecha `Pronostico` y `Seguim_Pronos`.
 - **Zoom:** clic en un mapa lo amplía (otro clic: tamaño real; otro clic o `Esc`: cerrar). No aumenta el peso del archivo.
