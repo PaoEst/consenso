@@ -49,7 +49,7 @@ ETIQUETAS = {"seguimiento": "Seguimiento", "pronostico": "Pronóstico", "pronós
 DERECHA = {"pronostico", "pronóstico", "seguim_pronos"}  # Valores de Carpeta que van en la columna derecha (junto a los pronósticos)
 
 CSS = """
-:root{--btn:#1b4a7e;--bg:#f4f6f8;--card:#fff;--txt:#1d2733;--sub:#5b6b7b;--line:#d8dee4;--acc:#0b5cad;--warn:#b45309}
+:root{--bg:#f4f6f8;--card:#fff;--txt:#1d2733;--sub:#5b6b7b;--line:#d8dee4;--acc:#0b5cad;--warn:#b45309}
 @media (prefers-color-scheme:dark){:root{--bg:#10151b;--card:#1a222b;--txt:#e6ebf0;--sub:#9aa9b8;--line:#2b3744;--acc:#6ab0f3;--warn:#f0b35a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -69,18 +69,17 @@ figure img{display:block;width:80%;max-width:560px;height:auto;margin:0 auto}
 .nota{margin-top:6px;font-size:.8rem;color:var(--warn)}
 .fallo{padding:24px 12px;text-align:center;color:var(--warn);border:1px dashed var(--warn);border-radius:6px}
 #indice{margin:20px 0 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:8px}
-#indice h2{all:unset;display:block;text-align:center;font-weight:700;font-size:1.1rem;margin-bottom:10px}
-#indice .cap{margin:18px 0 10px;text-align:center;text-transform:uppercase;letter-spacing:.04em;font-size:1.15rem;color:var(--acc)}
-#indice .capitulo:first-of-type .cap{margin-top:0}
+#indice h2{all:unset;display:block;margin-bottom:4px;text-align:center;color:var(--sub);font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+#indice .cap{margin:16px 0 12px;padding:8px 12px;background:var(--acc);color:#fff;text-align:center;border-radius:8px;font-size:1.15rem}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.tarjeta{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
-.tarjeta h4{margin:0;padding:12px 10px;background:var(--btn);color:#fff;text-align:center;font-size:1rem}
-.tarjeta ul{list-style:none;margin:0;padding:6px 14px}
-.tarjeta a{display:block;padding:9px 4px;color:var(--acc);text-decoration:none;font-weight:600}
-.tarjeta a:hover{text-decoration:underline}
-.botones{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.boton{flex:0 1 190px;padding:14px 10px;background:var(--btn);color:#fff;text-align:center;border-radius:8px;text-decoration:none;font-weight:600}
-.boton:hover{filter:brightness(1.25)}
+.tarjeta{padding:12px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.tarjeta h4{margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--sub);text-align:center;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+.tarjeta ul{list-style:none;margin:0;padding:0}
+.tarjeta a{display:block;padding:8px;border-radius:6px;color:var(--acc);text-align:center;text-decoration:none;font-weight:600}
+.tarjeta a:hover{background:var(--bg);background:color-mix(in srgb,var(--acc) 12%,transparent);text-decoration:underline}
+.botones{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.boton{flex:0 1 190px;padding:12px 10px;background:var(--card);color:var(--acc);border:1px solid var(--line);border-radius:8px;text-align:center;text-decoration:none;font-weight:600}
+.boton:hover{background:var(--acc);border-color:var(--acc);color:#fff}
 @media (max-width:600px){.boton{flex:1 1 100%}}
 .volver{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#fff;font-size:.8rem;font-weight:400;text-decoration:none;opacity:.9}
 .volver:hover{text-decoration:underline}
