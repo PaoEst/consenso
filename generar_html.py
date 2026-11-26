@@ -1,10 +1,10 @@
 #!/usr/bin/env python3  # Línea "shebang": permite ejecutar el archivo directamente con Python 3 en Linux/macOS
-"""Genera un HTML "Moduladores Climáticos" con las imágenes de Lista_de_Insumos.xlsx incrustadas.
+"""Genera un HTML "Moduladores Atmosféricos" con las imágenes de Lista_de_Insumos.xlsx incrustadas.
 
 Reglas de consulta: fecha de hoy en las URL "variable", retroceso de días con 404, reintentos,
 validación de imagen y logs de auditoría. Cada imagen se incrusta (base64) dentro de un único archivo HTML.
 
-Salida:  <salida>/Moduladores_Climaticos_<YYYYMMDD>.html   (se sobrescribe si ya existe)
+Salida:  <salida>/Moduladores_Atmosfericos_<YYYYMMDD>.html   (se sobrescribe si ya existe)
 
 Distribución de la página:
   - Un título central por cada Variable (en el orden de la tabla).
@@ -43,7 +43,7 @@ BASE = Path(__file__).resolve().parent  # Carpeta donde vive este script (rutas 
 FECHA_RE = re.compile(r"(?<!\d)(\d{8})(?!\d)")  # Busca exactamente 8 dígitos seguidos (YYYYMMDD) en una URL
 USER_AGENT = "Mozilla/5.0 (compatible; moduladores-climaticos/1.0)"  # Identificación enviada al servidor
 log = logging.getLogger("moduladores")  # Logger principal de la aplicación
-TITULO = "Moduladores Climáticos"  # Título principal de la página
+TITULO = "Moduladores Atmosféricos"  # Título principal de la página
 IZQUIERDA = {"seguimiento"}  # Valores de Carpeta que van en la columna izquierda
 ETIQUETAS = {"seguimiento": "Seguimiento", "pronostico": "Pronóstico", "pronóstico": "Pronóstico", "seguim_pronos": "Seguimiento-Pronóstico"}  # Título que corresponde a cada tipo de Carpeta
 DERECHA = {"pronostico", "pronóstico", "seguim_pronos"}  # Valores de Carpeta que van en la columna derecha (junto a los pronósticos)
@@ -91,6 +91,7 @@ figure img{cursor:zoom-in}
 #zoom img{margin:auto;max-width:96vw;max-height:90vh;width:auto;height:auto;background:#fff}
 #zoom.real img{max-width:none;max-height:none}
 #zoom p{position:fixed;left:0;right:0;bottom:0;margin:0;padding:8px 12px;text-align:center;color:#fff;background:rgba(0,0,0,.65);font-size:.9rem;pointer-events:none}
+#zoom p:empty{display:none}
 .fila{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
 .fila figure{flex:0 0 calc((100% - 48px)/4);margin:0;min-width:0}
 .fila figure img{width:100%;max-width:none}
@@ -289,14 +290,15 @@ def obtener_imagen(f, hoy, a, audit, base):  # Descarga una imagen con las regla
 
 
 def figura(f, img, hoy) -> str:  # Construye el bloque HTML de un mapa (título + imagen o aviso)
-    titulo = html.escape(f["insumo"] or f["filename"])  # Título del mapa = columna Insumo (escapado)
+    titulo = html.escape(f["insumo"])  # Título del mapa = columna Insumo (escapado); si está vacía, el mapa queda sin título
     if img["ok"]:  # Si la imagen se pudo obtener...
         cuerpo = f'<img src="{img["uri"]}" alt="{titulo}">'  # ...se incrusta
         if img["fecha_url"] and img["fecha_url"] != hoy:  # Si es de un día anterior...
-            cuerpo += f'<div class="nota">Imagen del {img["fecha_url"]:%d-%m-%Y} (la de hoy aún no estaba disponible)</div>'  # ...se avisa
+            cuerpo += f'<div class="nota">Imagen del {img["fecha_url"]:%d-%m-%Y}</div>'  # ...se avisa con la fecha de la imagen
     else:  # Si no se pudo obtener...
         cuerpo = f'<div class="fallo">Imagen no disponible ({html.escape(img["motivo"])})</div>'  # ...se muestra un aviso
-    return f"<figure><h3>{titulo}</h3>{cuerpo}</figure>"  # Bloque completo del mapa
+    encabezado = f"<h3>{titulo}</h3>" if titulo else ""  # Solo se escribe el título si la columna Insumo tiene texto
+    return f"<figure>{encabezado}{cuerpo}</figure>"  # Bloque completo del mapa
 
 
 def grilla(nombre: str, figuras: list) -> str:  # Construye una cuadrícula de mapas (máx. 4 por fila) para una Variable de un solo tipo
@@ -385,7 +387,7 @@ def main():  # Función principal del programa
         lados[lado_de(f["carpeta"])].append(figura(f, img, hoy))  # Agrega el mapa a la columna que le corresponde
         lados["tipos"].add(norm(f["carpeta"]))  # Recuerda qué tipos de información tiene la Variable
 
-    destino = a.salida / f"Moduladores_Climaticos_{hoy:%Y%m%d}.html"  # Ruta del HTML de salida
+    destino = a.salida / f"Moduladores_Atmosfericos_{hoy:%Y%m%d}.html"  # Ruta del HTML de salida
     pagina = construir_html(grupos, hoy, datetime.now()).encode("utf-8")  # Página completa en bytes UTF-8
     guardar_atomico(destino, pagina)  # Guarda el HTML (reemplaza si ya existía)
     sha = hashlib.sha256(pagina).hexdigest()  # Huella SHA-256 del HTML generado
